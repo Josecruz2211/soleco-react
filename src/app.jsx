@@ -7,11 +7,12 @@ import OrderHistory from "./components/OrderHistory";
 import OrderSummary from "./components/OrderSummary";
 import Footer from "./components/Footer";
 import CustomerList from "./components/CustomerList";
-import { Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import Login from "./components/Login";
 
 
 function App() {
+  const { pathname } = useLocation();
   const [productosSeleccionados, setProductosSeleccionados] = useState([]);
   const [autenticado, setAutenticado] = useState(
     () => Boolean(localStorage.getItem("token"))
@@ -21,20 +22,18 @@ function App() {
 
   return (
     <>
-      {autenticado && (
-        <Navbar
-          cerrarSesion={() => {
-            localStorage.removeItem("token");
-            setAutenticado(false);
-          }}
-           />
-      )}
+      {autenticado && pathname !== "/login" && <Navbar />}
 
       <Routes>
         <Route path="/"
         element={
           autenticado ? (
-            <Dashboard />
+            <Dashboard
+              cerrarSesion={() => {
+                localStorage.removeItem("token");
+                setAutenticado(false);
+              }}
+            />
           ) : (
             <Navigate to="/login" replace />
           )

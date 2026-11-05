@@ -9,24 +9,50 @@ body {
   font-family: Arial, sans-serif;
 }
 
-nav {
+/* Encabezado superior */
+.encabezado {
   background-color: #0d6efd;
   color: white;
   padding: 20px;
 }
 
-nav h2 {
-  margin-bottom: 10px;
+.encabezado h2 {
+  color: white;
+  margin-bottom: 0;
 }
 
-nav ul {
+.encabezado a {
+  color: white;
+  text-decoration: none;
+}
+
+/* Panel principal */
+.panel-opciones {
   display: flex;
-  gap: 20px;
-  list-style: none;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 20px;
 }
 
-nav li {
-  cursor: pointer;
+.panel-opcion {
+  flex: 1 1 200px;
+  padding: 25px 20px;
+  text-align: center;
+  font-weight: bold;
+  color: #0d6efd;
+  text-decoration: none;
+  background-color: white;
+  border: 2px solid #0d6efd;
+  border-radius: 10px;
+}
+
+.panel-opcion:hover {
+  background-color: #0d6efd;
+  color: white;
+}
+
+.panel-salir {
+  margin-top: 25px;
 }
 
 section {
