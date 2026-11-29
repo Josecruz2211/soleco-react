@@ -1,4 +1,5 @@
-import react, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { expirarSesion } from '../utils/session';
 
 function CustomerList() {
   const [clientes, setClientes] = useState([]);
@@ -14,6 +15,10 @@ function CustomerList() {
       }
     })
       .then(res => {
+        if (res.status === 401) {
+          expirarSesion();
+          throw new Error('Sesión expirada');
+        }
         if (!res.ok) {
           throw new Error('Error al obtener los clientes');
         }
@@ -25,7 +30,6 @@ function CustomerList() {
         setLoading(false);
       })
       .catch(err => {
-        console.error(err);
         setError(err.message);
         setLoading(false);
       });

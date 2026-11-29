@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { expirarSesion } from "../utils/session";
 
 function ProductList({ onAgregar }) {
   const [busqueda, setBusqueda] = useState("");
@@ -18,6 +19,11 @@ function ProductList({ onAgregar }) {
             }
           }
         );
+
+        if (respuesta.status === 401) {
+          expirarSesion();
+          return;
+        }
 
         const resultado = await respuesta.json();
 

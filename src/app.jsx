@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import Navbar from "./components/Navbar";
 import Dashboard from "./components/Dashboard";
@@ -9,16 +9,41 @@ import Footer from "./components/Footer";
 import CustomerList from "./components/CustomerList";
 import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import Login from "./components/Login";
+import {
+  EVENTO_SESION_EXPIRADA,
+  descartarSesionInvalida,
+  sesionVigente
+} from "./utils/session";
+
+const INTERVALO_VERIFICACION_SESION_MS = 30000;
 
 
 function App() {
   const { pathname } = useLocation();
   const [productosSeleccionados, setProductosSeleccionados] = useState([]);
-  const [autenticado, setAutenticado] = useState(
-    () => Boolean(localStorage.getItem("token"))
-  );
+  const [autenticado, setAutenticado] = useState(() => sesionVigente());
   const [clienteSeleccionado, setClienteSeleccionado] = useState(null);
- 
+
+  useEffect(() => {
+    const verificarSesion = () => {
+      if (!descartarSesionInvalida()) {
+        setAutenticado(false);
+      }
+    };
+
+    // Limpia un token vencido que haya quedado guardado de una visita anterior.
+    descartarSesionInvalida();
+
+    // La sesión puede terminar con la app abierta: el token vence, o una petición
+    // recibe 401 de la API (expirarSesion emite este evento).
+    window.addEventListener(EVENTO_SESION_EXPIRADA, verificarSesion);
+    const intervalo = setInterval(verificarSesion, INTERVALO_VERIFICACION_SESION_MS);
+
+    return () => {
+      window.removeEventListener(EVENTO_SESION_EXPIRADA, verificarSesion);
+      clearInterval(intervalo);
+    };
+  }, []);
 
   return (
     <>
@@ -100,8 +125,16 @@ function App() {
         element={<Login setAutenticado={setAutenticado}/>}
         />
 
-        <Route 
-      path="/clientes" element={<CustomerList />} />
+        <Route
+          path="/clientes"
+          element={
+            autenticado ? (
+              <CustomerList />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
       </Routes>
       <Footer />
     </>

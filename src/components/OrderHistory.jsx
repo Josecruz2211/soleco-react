@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { expirarSesion } from "../utils/session";
 
 function OrderHistory() {
   const navigate = useNavigate();
@@ -17,6 +18,10 @@ function OrderHistory() {
       }
     })
       .then((res) => {
+        if (res.status === 401) {
+          expirarSesion();
+          throw new Error("Sesión expirada.");
+        }
         if (!res.ok) {
           throw new Error("No se pudo obtener el historial de pedidos.");
         }
@@ -27,8 +32,7 @@ function OrderHistory() {
         setPedidos(listaPedidos);
         setLoading(false);
       })
-      .catch((err) => {
-        console.error("Error al cargar pedidos:", err);
+      .catch(() => {
         setError("Error al cargar el historial.");
         setLoading(false);
       });
@@ -68,13 +72,13 @@ function OrderHistory() {
                 }}
               >
                 <h3>Pedido #{idPed}</h3>
-                <p><strong>Cliente:</strong> {pedido.cliente_nombre || pedido.nombre_cliente || "Cliente N/A"}</p>
+                <p><strong>Cliente:</strong> {pedido.cliente || "Cliente N/A"}</p>
                 <p>
                   <strong>Total:</strong> ${Number(pedido.total || 0).toLocaleString("es-CO")}
                 </p>
-                {pedido.fecha && (
+                {pedido.fecha_pedido && (
                   <p>
-                    <strong>Fecha:</strong> {new Date(pedido.fecha).toLocaleDateString("es-CO")}
+                    <strong>Fecha:</strong> {new Date(pedido.fecha_pedido).toLocaleDateString("es-CO")}
                   </p>
                 )}
                 {pedido.estado && (

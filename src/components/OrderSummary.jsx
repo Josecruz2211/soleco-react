@@ -1,5 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { expirarSesion } from "../utils/session";
+
+  function generarCodigoPedido() {
+  return `PED-${Date.now().toString().slice(-6)}`;
+}
 
 function OrderSummary({ productosSeleccionados, clienteSeleccionado, setProductosSeleccionados, setClienteSeleccionado }) {
   const navigate = useNavigate();
@@ -31,15 +36,13 @@ function OrderSummary({ productosSeleccionados, clienteSeleccionado, setProducto
     setMensajeError("");
 
     const token = localStorage.getItem("token");
-    const idVendedor = localStorage.getItem("id_vendedor") || localStorage.getItem("id_usuario") || 1;
-    const codigoPedido = `PED-${Date.now().toString().slice(-6)}`;
+    const codigoPedido = generarCodigoPedido();
     const idCliente = clienteSeleccionado.id_cliente || clienteSeleccionado.id;
 
     // Estructura de datos para enviar al backend
     const datosPedido = {
       codigo_pedido: codigoPedido,
       id_cliente: Number(idCliente),
-      id_vendedor: Number(idVendedor),
       observaciones: "Pediddo realizado desde la app web",
       total: totalPedido,
       detalles: productosSeleccionados.map((p) => ({
@@ -48,8 +51,6 @@ function OrderSummary({ productosSeleccionados, clienteSeleccionado, setProducto
         precio_unitario: p.precio
       }))
     };
-
-    console.log("Enviando pedido al backend:", datosPedido);
 
     try {
       const response = await fetch("http://localhost:3000/api/pedidos", {
@@ -61,11 +62,21 @@ function OrderSummary({ productosSeleccionados, clienteSeleccionado, setProducto
         body: JSON.stringify(datosPedido)
       });
 
-      if (!response.ok) {
-        const errordata = await response.json().catch(() => ({}));
-        console.error("Respuesta del servidor al rechazar (Error 400):", errorData);
+      if (response.status === 401) {
+        expirarSesion();
+        return;
+      }
 
-        throw new Error(errorData.mensaje || errorData.error || "Error al registrar el pedido.");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+
+        // La API responde { success: false, message, errors }; en validaciones errors es una lista de { msg }
+        const detalles = Array.isArray(errorData.errors)
+          ? errorData.errors.map((e) => e.msg).filter(Boolean).join(" ")
+          : "";
+        const mensaje = errorData.message || "Error al registrar el pedido.";
+
+        throw new Error(detalles ? `${mensaje} ${detalles}` : mensaje);
       }
 
       setPedidoConfirmado(true);
@@ -80,8 +91,10 @@ function OrderSummary({ productosSeleccionados, clienteSeleccionado, setProducto
       }, 2000);
 
     } catch (error) {
-      console.error("Error confirmando pedido:", error);
-      setMensajeError(`No se pudo guardar el pedido: ${error.mensaje}`);
+      const detalle = error instanceof TypeError
+        ? "No se pudo conectar con el servidor."
+        : error.message;
+      setMensajeError(`No se pudo guardar el pedido: ${detalle}`);
     } finally {
       setLoading(false);
     }

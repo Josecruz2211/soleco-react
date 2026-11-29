@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import ProductList from "./ProductList";
+import { expirarSesion } from "../utils/session";
 
 function OrderForm({
   productosSeleccionados,
@@ -23,6 +24,10 @@ function OrderForm({
       }
     })
       .then(res => {
+        if (res.status === 401) {
+          expirarSesion();
+          throw new Error('Sesión expirada');
+        }
         if (!res.ok) {
           throw new Error('Error de autenticación o respuesta del servidor');
         }
@@ -30,12 +35,10 @@ function OrderForm({
       })
       .then(data => {
         const listaClientes = Array.isArray(data) ? data : (data.data || []);
-        console.log("Estructura de un cliente recibido:", listaClientes[0]);
         setClientes(listaClientes);
         setLoadingClientes(false);
       })
-      .catch(error => {
-        console.error('Error al cargar clientes:', error);
+      .catch(() => {
         setClientes([]);
         setLoadingClientes(false);
       });
